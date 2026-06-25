@@ -57,6 +57,7 @@ class ListeningOverlay(QWidget):
         self.setWindowOpacity(0.0)
         self._fade = QPropertyAnimation(self, b"windowOpacity")
         self._fade.setDuration(180)
+        self._fade_hide_connected = False
 
     # ── placement ────────────────────────────────────────────────────
     def _place_top_center(self) -> None:
@@ -87,14 +88,14 @@ class ListeningOverlay(QWidget):
         self._fade.stop()
         self._fade.setStartValue(self.windowOpacity())
         self._fade.setEndValue(target)
-        try:
-            self._fade.finished.disconnect()
-        except (RuntimeError, TypeError):
-            pass
-        except Exception:  # noqa: BLE001 - nothing connected yet
-            pass
+        # Only disconnect the hide handler if we previously connected it, so we
+        # never warn about disconnecting a signal with no connections.
+        if self._fade_hide_connected:
+            self._fade.finished.disconnect(self.hide)
+            self._fade_hide_connected = False
         if hide_after:
             self._fade.finished.connect(self.hide)
+            self._fade_hide_connected = True
         self._fade.start()
 
     # ── animation ────────────────────────────────────────────────────
